@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom"
-import { Copy, Download, Trash2 } from "lucide-react"
+import { Copy, Download, Trash2, ShieldCheck, Ticket } from "lucide-react"
 import type { Finding } from "@/types"
 import { api } from "@/lib/api"
 
@@ -85,6 +85,8 @@ export default function FindingsTable({ findings, onDelete }: FindingsTableProps
             <th className="pb-3 font-medium">Status</th>
             <th className="pb-3 font-medium">Date</th>
             <th className="pb-3 font-medium">Location</th>
+            <th className="pb-3 font-medium text-center">Validated</th>
+            <th className="pb-3 font-medium text-center">Ticketed</th>
             <th className="pb-3 font-medium text-right">Actions</th>
           </tr>
         </thead>
@@ -112,6 +114,23 @@ export default function FindingsTable({ findings, onDelete }: FindingsTableProps
               </td>
               <td className="py-3 pr-4 text-muted-foreground">{f.date}</td>
               <td className="py-3 pr-4 text-muted-foreground max-w-[150px] truncate">{f.location}</td>
+              <td className="py-3 pr-4 text-center">
+                {f.validated && <ShieldCheck className="w-4 h-4 text-green-400 inline-block" />}
+              </td>
+              <td className="py-3 pr-4 text-center">
+                {f.ticketed && (
+                  <span className="inline-flex items-center gap-1">
+                    <Ticket className="w-4 h-4 text-blue-400" />
+                    {f.ticket_ref && (
+                      f.ticket_ref.startsWith("http") ? (
+                        <a href={f.ticket_ref} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-xs text-blue-400 hover:underline">{f.ticket_ref.length > 20 ? f.ticket_ref.slice(0, 20) + "..." : f.ticket_ref}</a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{f.ticket_ref}</span>
+                      )
+                    )}
+                  </span>
+                )}
+              </td>
               <td className="py-3 text-right">
                 <div className="flex items-center justify-end gap-1">
                   <button

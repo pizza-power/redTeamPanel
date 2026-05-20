@@ -17,6 +17,9 @@ export interface Finding {
   status: Status | string
   notes: string
   location: string
+  validated: boolean
+  ticketed: boolean
+  ticket_ref: string
   created_at: string
   updated_at: string
   evidence?: Evidence[]
@@ -47,9 +50,17 @@ export interface EngagementNote {
   engagement_id: number
   title: string
   content: string
+  show_in_timeline: boolean
   created_at: string
   updated_at: string
   attachments?: NoteAttachment[]
+}
+
+export interface TestPlan {
+  id?: number
+  engagement_id: number
+  content: string
+  updated_at?: string
 }
 
 export interface FindingTemplate {

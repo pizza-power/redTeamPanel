@@ -55,6 +55,9 @@ func main() {
 		api.POST("/engagements/:id/notes/:noteId/attachments", UploadNoteAttachment)
 		api.DELETE("/note-attachments/:attachmentId", DeleteNoteAttachment)
 
+		api.GET("/engagements/:id/test-plan", GetTestPlan)
+		api.PUT("/engagements/:id/test-plan", UpdateTestPlan)
+
 		api.GET("/engagements/:id/findings", ListFindings)
 		api.GET("/engagements/:id/findings/csv", ExportFindingsCSV)
 		api.POST("/engagements/:id/findings", CreateFinding)

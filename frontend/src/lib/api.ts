@@ -64,16 +64,16 @@ export const api = {
   getEngagementNotes: (engagementId: number) =>
     request<import("@/types").EngagementNote[]>(`/engagements/${engagementId}/notes`),
 
-  createEngagementNote: (engagementId: number, title: string, content: string) =>
+  createEngagementNote: (engagementId: number, title: string, content: string, showInTimeline = true) =>
     request<import("@/types").EngagementNote>(`/engagements/${engagementId}/notes`, {
       method: "POST",
-      body: JSON.stringify({ title, content }),
+      body: JSON.stringify({ title, content, show_in_timeline: showInTimeline }),
     }),
 
-  updateEngagementNote: (engagementId: number, noteId: number, title: string, content: string) =>
+  updateEngagementNote: (engagementId: number, noteId: number, title: string, content: string, showInTimeline = true) =>
     request<void>(`/engagements/${engagementId}/notes/${noteId}`, {
       method: "PUT",
-      body: JSON.stringify({ title, content }),
+      body: JSON.stringify({ title, content, show_in_timeline: showInTimeline }),
     }),
 
   deleteEngagementNote: (engagementId: number, noteId: number) =>
@@ -172,4 +172,13 @@ export const api = {
     request<import("@/types").FindingTemplate[]>("/templates"),
 
   evidenceDownloadUrl: (id: number) => `${API_BASE}/evidence/${id}/download`,
+
+  getTestPlan: (engagementId: number) =>
+    request<import("@/types").TestPlan>(`/engagements/${engagementId}/test-plan`),
+
+  updateTestPlan: (engagementId: number, content: string) =>
+    request<void>(`/engagements/${engagementId}/test-plan`, {
+      method: "PUT",
+      body: JSON.stringify({ content }),
+    }),
 }

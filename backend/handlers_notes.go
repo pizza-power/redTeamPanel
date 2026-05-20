@@ -49,7 +49,7 @@ func ListEngagementNotes(c *gin.Context) {
 	}
 
 	rows, err := db.Query(
-		"SELECT id, engagement_id, title, content, created_at, updated_at FROM engagement_notes WHERE engagement_id = ? ORDER BY created_at DESC",
+		"SELECT id, engagement_id, title, content, show_in_timeline, created_at, updated_at FROM engagement_notes WHERE engagement_id = ? ORDER BY created_at DESC",
 		engagementID,
 	)
 	if err != nil {
@@ -61,7 +61,7 @@ func ListEngagementNotes(c *gin.Context) {
 	notes := []EngagementNote{}
 	for rows.Next() {
 		var n EngagementNote
-		if err := rows.Scan(&n.ID, &n.EngagementID, &n.Title, &n.Content, &n.CreatedAt, &n.UpdatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.EngagementID, &n.Title, &n.Content, &n.ShowInTimeline, &n.CreatedAt, &n.UpdatedAt); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -80,18 +80,24 @@ func CreateEngagementNote(c *gin.Context) {
 	}
 
 	var input struct {
-		Title   string `json:"title"`
-		Content string `json:"content"`
+		Title          string `json:"title"`
+		Content        string `json:"content"`
+		ShowInTimeline *bool  `json:"show_in_timeline"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
+	showInTimeline := true
+	if input.ShowInTimeline != nil {
+		showInTimeline = *input.ShowInTimeline
+	}
+
 	now := time.Now()
 	result, err := db.Exec(
-		"INSERT INTO engagement_notes (engagement_id, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-		engagementID, input.Title, input.Content, now, now,
+		"INSERT INTO engagement_notes (engagement_id, title, content, show_in_timeline, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+		engagementID, input.Title, input.Content, showInTimeline, now, now,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -100,13 +106,14 @@ func CreateEngagementNote(c *gin.Context) {
 
 	id, _ := result.LastInsertId()
 	c.JSON(http.StatusCreated, EngagementNote{
-		ID:           int(id),
-		EngagementID: engagementID,
-		Title:        input.Title,
-		Content:      input.Content,
-		CreatedAt:    now,
-		UpdatedAt:    now,
-		Attachments:  []NoteAttachment{},
+		ID:             int(id),
+		EngagementID:   engagementID,
+		Title:          input.Title,
+		Content:        input.Content,
+		ShowInTimeline: showInTimeline,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+		Attachments:    []NoteAttachment{},
 	})
 }
 
@@ -118,18 +125,24 @@ func UpdateEngagementNote(c *gin.Context) {
 	}
 
 	var input struct {
-		Title   string `json:"title"`
-		Content string `json:"content"`
+		Title          string `json:"title"`
+		Content        string `json:"content"`
+		ShowInTimeline *bool  `json:"show_in_timeline"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
+	showInTimeline := true
+	if input.ShowInTimeline != nil {
+		showInTimeline = *input.ShowInTimeline
+	}
+
 	now := time.Now()
 	res, err := db.Exec(
-		"UPDATE engagement_notes SET title = ?, content = ?, updated_at = ? WHERE id = ?",
-		input.Title, input.Content, now, id,
+		"UPDATE engagement_notes SET title = ?, content = ?, show_in_timeline = ?, updated_at = ? WHERE id = ?",
+		input.Title, input.Content, showInTimeline, now, id,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

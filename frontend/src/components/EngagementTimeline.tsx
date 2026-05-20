@@ -98,8 +98,9 @@ export default function EngagementTimeline({ engagementId, engagement }: Engagem
     setLoading(true)
     try {
       const data = await api.getEngagementNotes(engagementId)
-      data.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-      setNotes(data)
+      const timelineNotes = data.filter(n => n.show_in_timeline)
+      timelineNotes.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      setNotes(timelineNotes)
     } finally {
       setLoading(false)
     }

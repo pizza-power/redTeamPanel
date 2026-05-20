@@ -38,7 +38,7 @@ func ExportFindingsCSV(c *gin.Context) {
 	}
 
 	rows, err := db.Query(`
-		SELECT id, title, date, type, severity, status, notes, location, created_at
+		SELECT id, title, date, type, severity, status, notes, location, validated, ticketed, ticket_ref, created_at
 		FROM findings WHERE engagement_id = ?
 		ORDER BY created_at DESC
 	`, engagementID)
@@ -52,15 +52,17 @@ func ExportFindingsCSV(c *gin.Context) {
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=findings-engagement-%d.csv", engagementID))
 
 	w := csv.NewWriter(c.Writer)
-	w.Write([]string{"ID", "Title", "Date", "Type", "Severity", "Status", "Notes", "Location", "Created At"})
+	w.Write([]string{"ID", "Title", "Date", "Type", "Severity", "Status", "Notes", "Location", "Validated", "Ticketed", "Ticket Ref", "Created At"})
 
 	for rows.Next() {
 		var id int
-		var title, date, fType, severity, status, notes, location string
+		var title, date, fType, severity, status, notes, location, ticketRef string
+		var validated, ticketed bool
 		var createdAt time.Time
-		rows.Scan(&id, &title, &date, &fType, &severity, &status, &notes, &location, &createdAt)
+		rows.Scan(&id, &title, &date, &fType, &severity, &status, &notes, &location, &validated, &ticketed, &ticketRef, &createdAt)
 		w.Write([]string{
-			strconv.Itoa(id), title, date, fType, severity, status, notes, location, createdAt.Format(time.RFC3339),
+			strconv.Itoa(id), title, date, fType, severity, status, notes, location,
+			strconv.FormatBool(validated), strconv.FormatBool(ticketed), ticketRef, createdAt.Format(time.RFC3339),
 		})
 	}
 

@@ -78,6 +78,17 @@ func runMigrations() {
 			uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY (note_id) REFERENCES engagement_notes(id) ON DELETE CASCADE
 		)`,
+		`ALTER TABLE findings ADD COLUMN validated INTEGER DEFAULT 0`,
+		`ALTER TABLE findings ADD COLUMN ticketed INTEGER DEFAULT 0`,
+		`ALTER TABLE findings ADD COLUMN ticket_ref TEXT DEFAULT ''`,
+		`ALTER TABLE engagement_notes ADD COLUMN show_in_timeline INTEGER DEFAULT 1`,
+		`CREATE TABLE IF NOT EXISTS test_plans (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			engagement_id INTEGER NOT NULL UNIQUE,
+			content TEXT DEFAULT '',
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (engagement_id) REFERENCES engagements(id) ON DELETE CASCADE
+		)`,
 	}
 
 	for _, m := range migrations {

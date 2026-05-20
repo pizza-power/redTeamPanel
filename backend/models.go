@@ -21,6 +21,9 @@ type Finding struct {
 	Status       string     `json:"status"`
 	Notes        string     `json:"notes"`
 	Location     string     `json:"location"`
+	Validated    bool       `json:"validated"`
+	Ticketed     bool       `json:"ticketed"`
+	TicketRef    string     `json:"ticket_ref"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
 	Evidence     []Evidence `json:"evidence,omitempty"`
@@ -37,13 +40,21 @@ type Evidence struct {
 }
 
 type EngagementNote struct {
-	ID           int              `json:"id"`
-	EngagementID int              `json:"engagement_id"`
-	Title        string           `json:"title"`
-	Content      string           `json:"content"`
-	CreatedAt    time.Time        `json:"created_at"`
-	UpdatedAt    time.Time        `json:"updated_at"`
-	Attachments  []NoteAttachment `json:"attachments,omitempty"`
+	ID             int              `json:"id"`
+	EngagementID   int              `json:"engagement_id"`
+	Title          string           `json:"title"`
+	Content        string           `json:"content"`
+	ShowInTimeline bool             `json:"show_in_timeline"`
+	CreatedAt      time.Time        `json:"created_at"`
+	UpdatedAt      time.Time        `json:"updated_at"`
+	Attachments    []NoteAttachment `json:"attachments,omitempty"`
+}
+
+type TestPlan struct {
+	ID           int       `json:"id"`
+	EngagementID int       `json:"engagement_id"`
+	Content      string    `json:"content"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 type NoteAttachment struct {

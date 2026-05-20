@@ -63,7 +63,8 @@ func ListFindings(c *gin.Context) {
 
 	query := fmt.Sprintf(`
 		SELECT f.id, f.engagement_id, f.title, f.date, f.type, f.severity,
-			   f.status, f.notes, f.location, f.created_at, f.updated_at
+			   f.status, f.notes, f.location, f.validated, f.ticketed, f.ticket_ref,
+			   f.created_at, f.updated_at
 		FROM findings f %s
 		ORDER BY f.created_at DESC
 		LIMIT ? OFFSET ?
@@ -81,7 +82,8 @@ func ListFindings(c *gin.Context) {
 	for rows.Next() {
 		var f Finding
 		if err := rows.Scan(&f.ID, &f.EngagementID, &f.Title, &f.Date, &f.Type,
-			&f.Severity, &f.Status, &f.Notes, &f.Location, &f.CreatedAt, &f.UpdatedAt); err != nil {
+			&f.Severity, &f.Status, &f.Notes, &f.Location, &f.Validated, &f.Ticketed, &f.TicketRef,
+			&f.CreatedAt, &f.UpdatedAt); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -106,13 +108,16 @@ func CreateFinding(c *gin.Context) {
 	}
 
 	var input struct {
-		Title    string `json:"title" binding:"required"`
-		Date     string `json:"date" binding:"required"`
-		Type     string `json:"type"`
-		Severity string `json:"severity"`
-		Status   string `json:"status"`
-		Notes    string `json:"notes"`
-		Location string `json:"location"`
+		Title     string `json:"title" binding:"required"`
+		Date      string `json:"date" binding:"required"`
+		Type      string `json:"type"`
+		Severity  string `json:"severity"`
+		Status    string `json:"status"`
+		Notes     string `json:"notes"`
+		Location  string `json:"location"`
+		Validated bool   `json:"validated"`
+		Ticketed  bool   `json:"ticketed"`
+		TicketRef string `json:"ticket_ref"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Title and date are required"})
@@ -125,10 +130,10 @@ func CreateFinding(c *gin.Context) {
 
 	now := time.Now()
 	result, err := db.Exec(
-		`INSERT INTO findings (engagement_id, title, date, type, severity, status, notes, location, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO findings (engagement_id, title, date, type, severity, status, notes, location, validated, ticketed, ticket_ref, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		engagementID, input.Title, input.Date, input.Type, input.Severity, input.Status,
-		input.Notes, input.Location, now, now,
+		input.Notes, input.Location, input.Validated, input.Ticketed, input.TicketRef, now, now,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -146,6 +151,9 @@ func CreateFinding(c *gin.Context) {
 		Status:       input.Status,
 		Notes:        input.Notes,
 		Location:     input.Location,
+		Validated:    input.Validated,
+		Ticketed:     input.Ticketed,
+		TicketRef:    input.TicketRef,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	})
@@ -214,10 +222,12 @@ func GetFinding(c *gin.Context) {
 
 	var f Finding
 	err = db.QueryRow(`
-		SELECT id, engagement_id, title, date, type, severity, status, notes, location, created_at, updated_at
+		SELECT id, engagement_id, title, date, type, severity, status, notes, location,
+		       validated, ticketed, ticket_ref, created_at, updated_at
 		FROM findings WHERE id = ?
 	`, id).Scan(&f.ID, &f.EngagementID, &f.Title, &f.Date, &f.Type, &f.Severity,
-		&f.Status, &f.Notes, &f.Location, &f.CreatedAt, &f.UpdatedAt)
+		&f.Status, &f.Notes, &f.Location, &f.Validated, &f.Ticketed, &f.TicketRef,
+		&f.CreatedAt, &f.UpdatedAt)
 	if err == sql.ErrNoRows {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Finding not found"})
 		return
@@ -251,13 +261,16 @@ func UpdateFinding(c *gin.Context) {
 	}
 
 	var input struct {
-		Title    string `json:"title"`
-		Date     string `json:"date"`
-		Type     string `json:"type"`
-		Severity string `json:"severity"`
-		Status   string `json:"status"`
-		Notes    string `json:"notes"`
-		Location string `json:"location"`
+		Title     string `json:"title"`
+		Date      string `json:"date"`
+		Type      string `json:"type"`
+		Severity  string `json:"severity"`
+		Status    string `json:"status"`
+		Notes     string `json:"notes"`
+		Location  string `json:"location"`
+		Validated bool   `json:"validated"`
+		Ticketed  bool   `json:"ticketed"`
+		TicketRef string `json:"ticket_ref"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -266,10 +279,11 @@ func UpdateFinding(c *gin.Context) {
 
 	now := time.Now()
 	res, err := db.Exec(
-		`UPDATE findings SET title=?, date=?, type=?, severity=?, status=?, notes=?, location=?, updated_at=?
+		`UPDATE findings SET title=?, date=?, type=?, severity=?, status=?, notes=?, location=?,
+		 validated=?, ticketed=?, ticket_ref=?, updated_at=?
 		 WHERE id=?`,
 		input.Title, input.Date, input.Type, input.Severity, input.Status,
-		input.Notes, input.Location, now, id,
+		input.Notes, input.Location, input.Validated, input.Ticketed, input.TicketRef, now, id,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -320,10 +334,12 @@ func GetFindingJSON(c *gin.Context) {
 
 	var f Finding
 	err = db.QueryRow(`
-		SELECT id, engagement_id, title, date, type, severity, status, notes, location, created_at, updated_at
+		SELECT id, engagement_id, title, date, type, severity, status, notes, location,
+		       validated, ticketed, ticket_ref, created_at, updated_at
 		FROM findings WHERE id = ?
 	`, id).Scan(&f.ID, &f.EngagementID, &f.Title, &f.Date, &f.Type, &f.Severity,
-		&f.Status, &f.Notes, &f.Location, &f.CreatedAt, &f.UpdatedAt)
+		&f.Status, &f.Notes, &f.Location, &f.Validated, &f.Ticketed, &f.TicketRef,
+		&f.CreatedAt, &f.UpdatedAt)
 	if err == sql.ErrNoRows {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Finding not found"})
 		return

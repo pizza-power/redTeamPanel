@@ -163,9 +163,11 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
   const [showNew, setShowNew] = useState(false)
   const [newTitle, setNewTitle] = useState("")
   const [newContent, setNewContent] = useState("")
+  const [newShowInTimeline, setNewShowInTimeline] = useState(true)
   const [editId, setEditId] = useState<number | null>(null)
   const [editTitle, setEditTitle] = useState("")
   const [editContent, setEditContent] = useState("")
+  const [editShowInTimeline, setEditShowInTimeline] = useState(true)
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
@@ -184,9 +186,10 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
     if (!newTitle.trim() && !newContent.trim()) return
     setSaving(true)
     try {
-      await api.createEngagementNote(engagementId, newTitle.trim(), newContent.trim())
+      await api.createEngagementNote(engagementId, newTitle.trim(), newContent.trim(), newShowInTimeline)
       setNewTitle("")
       setNewContent("")
+      setNewShowInTimeline(true)
       setShowNew(false)
       load()
     } finally {
@@ -198,10 +201,11 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
     if (!editTitle.trim() && !editContent.trim()) return
     setSaving(true)
     try {
-      await api.updateEngagementNote(engagementId, noteId, editTitle.trim(), editContent.trim())
+      await api.updateEngagementNote(engagementId, noteId, editTitle.trim(), editContent.trim(), editShowInTimeline)
       setEditId(null)
       setEditTitle("")
       setEditContent("")
+      setEditShowInTimeline(true)
       load()
     } finally {
       setSaving(false)
@@ -218,6 +222,7 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
     setEditId(note.id)
     setEditTitle(note.title)
     setEditContent(note.content)
+    setEditShowInTimeline(note.show_in_timeline)
     setShowNew(false)
   }
 
@@ -276,6 +281,15 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
             placeholder="Details (optional)..."
             className="w-full px-3 py-2 bg-secondary border border-input rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y text-sm"
           />
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newShowInTimeline}
+              onChange={(e) => setNewShowInTimeline(e.target.checked)}
+              className="w-4 h-4 rounded border-input bg-secondary accent-primary"
+            />
+            <span className="text-xs text-muted-foreground">Include in timeline</span>
+          </label>
           <div className="flex gap-2">
             <button
               onClick={handleCreate}
@@ -285,7 +299,7 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
               {saving ? "Saving..." : "Save Note"}
             </button>
             <button
-              onClick={() => { setShowNew(false); setNewTitle(""); setNewContent("") }}
+              onClick={() => { setShowNew(false); setNewTitle(""); setNewContent(""); setNewShowInTimeline(true) }}
               className="px-4 py-1.5 border border-input rounded-lg text-sm hover:bg-accent cursor-pointer"
             >
               Cancel
@@ -321,20 +335,31 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
                     rows={5}
                     className="w-full px-3 py-2 bg-secondary border border-input rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y text-sm"
                   />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleUpdate(note.id)}
-                      disabled={saving || (!editTitle.trim() && !editContent.trim())}
-                      className="p-1.5 rounded hover:bg-accent text-green-400 cursor-pointer"
-                    >
-                      <Check className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => { setEditId(null); setEditTitle(""); setEditContent("") }}
-                      className="p-1.5 rounded hover:bg-accent text-muted-foreground cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editShowInTimeline}
+                        onChange={(e) => setEditShowInTimeline(e.target.checked)}
+                        className="w-4 h-4 rounded border-input bg-secondary accent-primary"
+                      />
+                      <span className="text-xs text-muted-foreground">Include in timeline</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleUpdate(note.id)}
+                        disabled={saving || (!editTitle.trim() && !editContent.trim())}
+                        className="p-1.5 rounded hover:bg-accent text-green-400 cursor-pointer"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => { setEditId(null); setEditTitle(""); setEditContent("") }}
+                        className="p-1.5 rounded hover:bg-accent text-muted-foreground cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -362,10 +387,15 @@ export default function EngagementNotes({ engagementId }: EngagementNotesProps) 
                   </div>
 
                   <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(note.created_at)}
-                      {note.updated_at !== note.created_at && " (edited)"}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {formatDate(note.created_at)}
+                        {note.updated_at !== note.created_at && " (edited)"}
+                      </span>
+                      {!note.show_in_timeline && (
+                        <span className="text-xs text-muted-foreground/50 italic">hidden from timeline</span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => startEdit(note)}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { ArrowLeft, Pencil, Copy, Download } from "lucide-react"
+import { ArrowLeft, Pencil, Copy, Download, ShieldCheck, Ticket } from "lucide-react"
 import Layout from "@/components/Layout"
 import EvidenceUploader from "@/components/EvidenceUploader"
 import EvidenceGallery from "@/components/EvidenceGallery"
@@ -122,6 +122,22 @@ export default function FindingDetail() {
               {finding.status && (
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium border ${statusColors[finding.status] || ""}`}>
                   {finding.status === "in_progress" ? "In Progress" : finding.status.charAt(0).toUpperCase() + finding.status.slice(1)}
+                </span>
+              )}
+              {finding.validated && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border bg-green-500/10 text-green-400 border-green-500/20">
+                  <ShieldCheck className="w-3 h-3" />
+                  Validated
+                </span>
+              )}
+              {finding.ticketed && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border bg-blue-500/10 text-blue-400 border-blue-500/20">
+                  <Ticket className="w-3 h-3" />
+                  {finding.ticket_ref ? (
+                    finding.ticket_ref.startsWith("http") ? (
+                      <a href={finding.ticket_ref} target="_blank" rel="noreferrer" className="hover:underline">{finding.ticket_ref}</a>
+                    ) : finding.ticket_ref
+                  ) : "Ticketed"}
                 </span>
               )}
             </div>

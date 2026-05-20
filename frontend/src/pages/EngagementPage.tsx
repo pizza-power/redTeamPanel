@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
-import { Plus, ArrowLeft, ClipboardList, StickyNote, FileDown, Clock } from "lucide-react"
+import { Plus, ArrowLeft, ClipboardList, StickyNote, FileDown, Clock, FileCheck } from "lucide-react"
 import Layout from "@/components/Layout"
 import SearchBar from "@/components/SearchBar"
 import FindingsTable from "@/components/FindingsTable"
@@ -8,11 +8,12 @@ import Pagination from "@/components/Pagination"
 import TemplateSelector from "@/components/TemplateSelector"
 import EngagementNotes from "@/components/EngagementNotes"
 import EngagementTimeline from "@/components/EngagementTimeline"
+import EngagementTestPlan from "@/components/EngagementTestPlan"
 import type { Finding, PaginatedResponse, Engagement } from "@/types"
 import { FINDING_TYPES, SEVERITIES, STATUSES } from "@/types"
 import { api } from "@/lib/api"
 
-type Tab = "findings" | "notes" | "timeline"
+type Tab = "findings" | "notes" | "timeline" | "testplan"
 
 export default function EngagementPage() {
   const { id } = useParams<{ id: string }>()
@@ -109,6 +110,10 @@ export default function EngagementPage() {
               <Clock className="w-4 h-4" />
               Timeline
             </button>
+            <button className={tabClass("testplan")} onClick={() => setActiveTab("testplan")}>
+              <FileCheck className="w-4 h-4" />
+              Test Plan
+            </button>
           </div>
 
           {activeTab === "findings" && (
@@ -199,6 +204,10 @@ export default function EngagementPage() {
 
       {activeTab === "timeline" && (
         <EngagementTimeline engagementId={engagementId} engagement={engagement} />
+      )}
+
+      {activeTab === "testplan" && (
+        <EngagementTestPlan engagementId={engagementId} />
       )}
     </Layout>
   )

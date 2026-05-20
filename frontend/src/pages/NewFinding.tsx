@@ -20,6 +20,9 @@ export default function NewFinding() {
   const [status, setStatus] = useState("open")
   const [notes, setNotes] = useState("")
   const [location, setLocation] = useState("")
+  const [validated, setValidated] = useState(false)
+  const [ticketed, setTicketed] = useState(false)
+  const [ticketRef, setTicketRef] = useState("")
   const [saving, setSaving] = useState(false)
   const [returnEngagementId, setReturnEngagementId] = useState<number | null>(engagementId)
 
@@ -33,6 +36,9 @@ export default function NewFinding() {
         setStatus(f.status)
         setNotes(f.notes)
         setLocation(f.location)
+        setValidated(f.validated)
+        setTicketed(f.ticketed)
+        setTicketRef(f.ticket_ref || "")
         setReturnEngagementId(f.engagement_id)
       })
     }
@@ -43,7 +49,7 @@ export default function NewFinding() {
     if (!title.trim() || !date) return
     setSaving(true)
     try {
-      const payload = { title: title.trim(), date, type, severity, status, notes, location }
+      const payload = { title: title.trim(), date, type, severity, status, notes, location, validated, ticketed, ticket_ref: ticketRef }
       if (isEdit && findingId) {
         await api.updateFinding(findingId, payload)
         navigate(`/findings/${findingId}`)
@@ -179,6 +185,42 @@ export default function NewFinding() {
               placeholder="Detailed notes, steps to reproduce, impact..."
             />
           </div>
+
+          <div className="flex items-center gap-6">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={validated}
+                onChange={(e) => setValidated(e.target.checked)}
+                className="w-4 h-4 rounded border-input bg-secondary accent-primary"
+              />
+              <span className="text-sm text-muted-foreground">Validated</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ticketed}
+                onChange={(e) => setTicketed(e.target.checked)}
+                className="w-4 h-4 rounded border-input bg-secondary accent-primary"
+              />
+              <span className="text-sm text-muted-foreground">Ticketed</span>
+            </label>
+          </div>
+
+          {ticketed && (
+            <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1.5">
+                Ticket Reference
+              </label>
+              <input
+                type="text"
+                value={ticketRef}
+                onChange={(e) => setTicketRef(e.target.value)}
+                className="w-full px-3 py-2 bg-secondary border border-input rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                placeholder="e.g., JIRA-1234 or https://jira.company.com/browse/JIRA-1234"
+              />
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button
