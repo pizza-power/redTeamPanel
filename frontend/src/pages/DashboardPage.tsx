@@ -2,8 +2,10 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Plus, FolderOpen, Trash2, Pencil, X, Check } from "lucide-react"
 import Layout from "@/components/Layout"
+import DatePicker from "@/components/DatePicker"
 import type { Engagement } from "@/types"
 import { api } from "@/lib/api"
+import { shortDate } from "@/lib/dates"
 
 export default function DashboardPage() {
   const navigate = useNavigate()
@@ -13,6 +15,8 @@ export default function DashboardPage() {
   const [editId, setEditId] = useState<number | null>(null)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
 
   const load = async () => {
     try {
@@ -25,21 +29,36 @@ export default function DashboardPage() {
 
   useEffect(() => { load() }, [])
 
-  const handleCreate = async () => {
-    if (!name.trim()) return
-    await api.createEngagement({ name: name.trim(), description: description.trim() })
+  const resetForm = () => {
     setName("")
     setDescription("")
+    setStartDate("")
+    setEndDate("")
+  }
+
+  const handleCreate = async () => {
+    if (!name.trim()) return
+    await api.createEngagement({
+      name: name.trim(),
+      description: description.trim(),
+      start_date: startDate,
+      end_date: endDate || startDate,
+    })
+    resetForm()
     setShowCreate(false)
     load()
   }
 
   const handleUpdate = async (id: number) => {
     if (!name.trim()) return
-    await api.updateEngagement(id, { name: name.trim(), description: description.trim() })
+    await api.updateEngagement(id, {
+      name: name.trim(),
+      description: description.trim(),
+      start_date: startDate,
+      end_date: endDate || startDate,
+    })
     setEditId(null)
-    setName("")
-    setDescription("")
+    resetForm()
     load()
   }
 
@@ -53,13 +72,41 @@ export default function DashboardPage() {
     setEditId(e.id)
     setName(e.name)
     setDescription(e.description)
+    setStartDate(e.start_date || "")
+    setEndDate(e.end_date || "")
     setShowCreate(false)
   }
 
   const cancelEdit = () => {
     setEditId(null)
-    setName("")
-    setDescription("")
+    resetForm()
+  }
+
+  const dateFields = (
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <p className="text-xs text-muted-foreground mb-1">Start</p>
+        <DatePicker value={startDate} onChange={(iso) => {
+          setStartDate(iso)
+          if (endDate && endDate < iso) setEndDate(iso)
+        }} placeholder="Kickoff" />
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground mb-1">End</p>
+        <DatePicker value={endDate} onChange={setEndDate} min={startDate || undefined} placeholder="Last day" />
+      </div>
+    </div>
+  )
+
+  const windowLabel = (e: Engagement) => {
+    if (e.start_date && e.end_date) {
+      return e.start_date === e.end_date
+        ? shortDate(e.start_date)
+        : `${shortDate(e.start_date)} – ${shortDate(e.end_date)}`
+    }
+    if (e.start_date) return `From ${shortDate(e.start_date)}`
+    if (e.end_date) return `Until ${shortDate(e.end_date)}`
+    return null
   }
 
   return (
@@ -67,10 +114,10 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Engagements</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage your red team projects</p>
+          <p className="text-sm text-muted-foreground mt-1">Manage your pentest projects</p>
         </div>
         <button
-          onClick={() => { setShowCreate(true); setEditId(null); setName(""); setDescription("") }}
+          onClick={() => { setShowCreate(true); setEditId(null); resetForm() }}
           className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-sm font-medium transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -96,6 +143,7 @@ export default function DashboardPage() {
             rows={2}
             className="w-full px-3 py-2 bg-secondary border border-input rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
           />
+          {dateFields}
           <div className="flex gap-2">
             <button
               onClick={handleCreate}
@@ -104,7 +152,7 @@ export default function DashboardPage() {
               Create
             </button>
             <button
-              onClick={() => { setShowCreate(false); setName(""); setDescription("") }}
+              onClick={() => { setShowCreate(false); resetForm() }}
               className="px-4 py-1.5 border border-input rounded-lg text-sm hover:bg-accent cursor-pointer"
             >
               Cancel
@@ -140,6 +188,7 @@ export default function DashboardPage() {
                     rows={2}
                     className="w-full px-3 py-2 bg-secondary border border-input rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   />
+                  {dateFields}
                   <div className="flex gap-2">
                     <button onClick={() => handleUpdate(e.id)} className="p-1.5 rounded hover:bg-accent text-green-400 cursor-pointer">
                       <Check className="w-4 h-4" />
@@ -161,6 +210,7 @@ export default function DashboardPage() {
                     )}
                     <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                       <span>{e.finding_count || 0} findings</span>
+                      {windowLabel(e) && <span>{windowLabel(e)}</span>}
                       <span>Created {new Date(e.created_at).toLocaleDateString()}</span>
                     </div>
                   </div>

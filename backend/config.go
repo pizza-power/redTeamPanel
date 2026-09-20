@@ -16,13 +16,16 @@ type Config struct {
 }
 
 func LoadConfig() Config {
-	_ = godotenv.Load()
+	// Air/dev runs from backend/; the repo-root .env still needs to apply.
+	if err := godotenv.Load(".env"); err != nil {
+		_ = godotenv.Load("../.env")
+	}
 
 	cfg := Config{
 		Username:  getEnv("RT_USERNAME", "admin"),
 		Password:  getEnv("RT_PASSWORD", "changeme"),
 		Port:      getEnv("RT_PORT", "8080"),
-		JWTSecret: getEnv("RT_JWT_SECRET", "red-team-panel-secret-change-me"),
+		JWTSecret: getEnv("RT_JWT_SECRET", "pentest-panel-secret-change-me"),
 		DataDir:   getEnv("RT_DATA_DIR", "./data"),
 	}
 

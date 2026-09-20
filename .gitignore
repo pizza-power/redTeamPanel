@@ -1,7 +1,14 @@
 # Build artifacts
+pentestpanel
 redteampanel
-backend/frontend_dist/
+backend/frontend_dist/*
+!backend/frontend_dist/.gitkeep
 frontend/dist/
+
+# Air live-reload (dev)
+tmp/
+backend/tmp/
+backend/build-errors.log
 
 # Dependencies
 node_modules/

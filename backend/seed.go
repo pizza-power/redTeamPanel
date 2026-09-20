@@ -22,9 +22,11 @@ func SeedSampleData() {
 
 	// Engagement
 	res, _ := db.Exec(
-		"INSERT INTO engagements (name, description, created_at, updated_at) VALUES (?, ?, ?, ?)",
+		"INSERT INTO engagements (name, description, start_date, end_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
 		"ACME Corp Internal Pentest",
 		"Internal network penetration test for ACME Corp covering AD, internal web apps, and network infrastructure.",
+		day(0, 8, 0).Format("2006-01-02"),
+		day(5, 8, 0).Format("2006-01-02"),
 		day(0, 8, 0), day(0, 8, 0),
 	)
 	engID, _ := res.LastInsertId()

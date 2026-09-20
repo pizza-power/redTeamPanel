@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
-import { Plus, ArrowLeft, ClipboardList, StickyNote, FileDown, Clock, FileCheck } from "lucide-react"
+import { Plus, ArrowLeft, ClipboardList, StickyNote, FileDown, Clock, FileCheck, CalendarRange, Database } from "lucide-react"
 import Layout from "@/components/Layout"
 import SearchBar from "@/components/SearchBar"
 import FindingsTable from "@/components/FindingsTable"
@@ -8,12 +8,15 @@ import Pagination from "@/components/Pagination"
 import TemplateSelector from "@/components/TemplateSelector"
 import EngagementNotes from "@/components/EngagementNotes"
 import EngagementTimeline from "@/components/EngagementTimeline"
+import EngagementSchedule from "@/components/EngagementSchedule"
 import EngagementTestPlan from "@/components/EngagementTestPlan"
+import EngagementData from "@/components/EngagementData"
 import type { Finding, PaginatedResponse, Engagement } from "@/types"
 import { FINDING_TYPES, SEVERITIES, STATUSES } from "@/types"
 import { api } from "@/lib/api"
+import { longDate } from "@/lib/dates"
 
-type Tab = "findings" | "notes" | "timeline" | "testplan"
+type Tab = "findings" | "schedule" | "data" | "notes" | "timeline" | "testplan"
 
 export default function EngagementPage() {
   const { id } = useParams<{ id: string }>()
@@ -93,14 +96,29 @@ export default function EngagementPage() {
             {engagement.description && (
               <p className="text-sm text-muted-foreground mt-1">{engagement.description}</p>
             )}
+            {(engagement.start_date || engagement.end_date) && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {engagement.start_date && engagement.end_date && engagement.start_date !== engagement.end_date
+                  ? `${longDate(engagement.start_date)} – ${longDate(engagement.end_date)}`
+                  : longDate(engagement.start_date || engagement.end_date)}
+              </p>
+            )}
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-1 border-b border-border min-w-0 overflow-x-auto">
             <button className={tabClass("findings")} onClick={() => setActiveTab("findings")}>
               <ClipboardList className="w-4 h-4" />
               Findings
+            </button>
+            <button className={tabClass("schedule")} onClick={() => setActiveTab("schedule")}>
+              <CalendarRange className="w-4 h-4" />
+              Schedule
+            </button>
+            <button className={tabClass("data")} onClick={() => setActiveTab("data")}>
+              <Database className="w-4 h-4" />
+              Data
             </button>
             <button className={tabClass("notes")} onClick={() => setActiveTab("notes")}>
               <StickyNote className="w-4 h-4" />
@@ -108,7 +126,7 @@ export default function EngagementPage() {
             </button>
             <button className={tabClass("timeline")} onClick={() => setActiveTab("timeline")}>
               <Clock className="w-4 h-4" />
-              Timeline
+              Log
             </button>
             <button className={tabClass("testplan")} onClick={() => setActiveTab("testplan")}>
               <FileCheck className="w-4 h-4" />
@@ -196,6 +214,18 @@ export default function EngagementPage() {
             </>
           )}
         </>
+      )}
+
+      {activeTab === "schedule" && (
+        <EngagementSchedule
+          engagementId={engagementId}
+          engagement={engagement}
+          onEngagementChange={setEngagement}
+        />
+      )}
+
+      {activeTab === "data" && (
+        <EngagementData engagementId={engagementId} />
       )}
 
       {activeTab === "notes" && (

@@ -1,17 +1,19 @@
-# Red Team Panel
+# Pentest Panel
 
-A self-hosted tool for documenting red team engagements, findings, and evidence. Single binary with embedded frontend and SQLite storage.
+A self-hosted tool for documenting penetration test engagements, findings, and evidence. Single binary with embedded frontend and SQLite storage.
 
 ## Features
 
-- Engagement-based organization with findings, notes, and timeline views
+- Engagements with start/end dates, findings, a Gantt schedule, notes, a chronological log, and a markdown test plan
+- Schedule JSON import/export (day offsets from kickoff so one template covers many tests)
+- Team accounts; staff an engagement and assign people on the Gantt
+- Nmap XML import on the Data tab (hosts/ports, filters, CSV/JSON/target-list export)
 - Finding tracking with severity, type, status, location, and free-text notes
 - Evidence upload (screenshots, files) with inline image preview
-- Note attachments and chronological timeline with HTML export
+- Note attachments and chronological log with HTML export
 - Pre-built finding templates (Kerberoasting, LLMNR poisoning, etc.)
 - Search, pagination, CSV/JSON export
 - Dark mode UI
-- Single shared login via environment variables
 - Ships as one binary -- no external database required
 
 ## Quick Start
@@ -24,28 +26,32 @@ Requirements: Go 1.22+, Node.js 18+
 cp .env.template .env   # edit credentials
 chmod +x build.sh
 ./build.sh
-./redteampanel
+./pentestpanel
 ```
 
 ### Docker
 
 ```bash
-docker build -t redteampanel .
+docker build -t pentestpanel .
 docker run -d \
   -p 8080:8080 \
-  -v redteam-data:/data \
+  -v pentest-data:/data \
   -e RT_USERNAME=admin \
   -e RT_PASSWORD=supersecret \
   -e RT_JWT_SECRET=$(openssl rand -hex 32) \
-  redteampanel
+  pentestpanel
 ```
 
 ### Development
 
+Air live-reloads the Go API on `.go` changes. `./build.sh` is unchanged and is
+what you use for internal-network / production deploys (single binary with the
+frontend embedded).
+
 ```bash
-# Terminal 1 -- backend
-cd backend
-RT_DATA_DIR=../data go run .
+# Terminal 1 -- backend (Air)
+./dev.sh
+# equivalent: cd backend && air
 
 # Terminal 2 -- frontend (proxies API to :8080)
 cd frontend
@@ -53,24 +59,42 @@ npm install
 npm run dev
 ```
 
+Air is a local Go binary (`go install github.com/air-verse/air@latest`).
+`./dev.sh` installs it if it is missing, then starts the watcher.
+
+## Schedule templates
+
+Give another AI `docs/schedule-json.md` plus a SOW, kickoff email, or test plan. It should return a single JSON object (`format: pentest-panel-schedule`, version `1`) using **day offsets** from kickoff (`0` = first day), not calendar dates.
+
+On the engagement **Schedule** tab: **Template** → pick kickoff → **Import JSON** (replace or append). **Copy AI spec** and **Download example** are in that same panel. The example file is `docs/schedule-template.example.json`.
+
+Export JSON from a live schedule to reuse it on the next engagement. Assignees must match Team usernames (or display names); unknown names are skipped with a warning.
+
 ## Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `RT_USERNAME` | `admin` | Login username |
-| `RT_PASSWORD` | `changeme` | Login password |
+| `RT_USERNAME` | `admin` | Bootstrap account username (created on first start if missing) |
+| `RT_PASSWORD` | `changeme` | Bootstrap account password |
 | `RT_PORT` | `8080` | Server listen port |
 | `RT_JWT_SECRET` | (random default) | JWT signing key -- set in production |
 | `RT_DATA_DIR` | `./data` | Directory for SQLite database and uploads |
 
 Copy `.env.template` to `.env` to configure locally. Environment variables override `.env` values.
 
+Add further testers on the **Team** page. Click your avatar in the header to change your own password.
+
+The `RT_` prefix and the `redteam.db` filename predate the rename to Pentest Panel and are
+kept as-is so existing `.env` files and databases keep working.
+
 ## Project Structure
 
 ```
 backend/           Go API server (Gin + SQLite)
 frontend/          React SPA (Vite + Tailwind + shadcn/ui)
-build.sh           Build script (frontend + backend -> single binary)
+docs/              Schedule JSON spec and example template
+dev.sh             Local backend live reload (Air)
+build.sh           Deploy build (frontend + backend -> single binary)
 Dockerfile         Multi-stage Docker build
 .env.template      Example configuration
 ```

@@ -5,10 +5,30 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
+
+const engagementColumns = `id, name, description, COALESCE(start_date, ''), COALESCE(end_date, ''), created_at, updated_at`
+
+func scanEngagement(row interface{ Scan(...interface{}) error }) (Engagement, error) {
+	var e Engagement
+	err := row.Scan(&e.ID, &e.Name, &e.Description, &e.StartDate, &e.EndDate, &e.CreatedAt, &e.UpdatedAt)
+	return e, err
+}
+
+func loadEngagement(id int) (Engagement, error) {
+	e, err := scanEngagement(db.QueryRow(
+		"SELECT "+engagementColumns+" FROM engagements WHERE id = ?", id,
+	))
+	if err != nil {
+		return e, err
+	}
+	db.QueryRow("SELECT COUNT(*) FROM findings WHERE engagement_id = ?", id).Scan(&e.FindingCount)
+	return e, nil
+}
 
 func GetEngagement(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -17,16 +37,11 @@ func GetEngagement(c *gin.Context) {
 		return
 	}
 
-	var e Engagement
-	err = db.QueryRow(
-		"SELECT id, name, description, created_at, updated_at FROM engagements WHERE id = ?", id,
-	).Scan(&e.ID, &e.Name, &e.Description, &e.CreatedAt, &e.UpdatedAt)
+	e, err := loadEngagement(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Engagement not found"})
 		return
 	}
-
-	db.QueryRow("SELECT COUNT(*) FROM findings WHERE engagement_id = ?", id).Scan(&e.FindingCount)
 	c.JSON(http.StatusOK, e)
 }
 
@@ -71,8 +86,8 @@ func ExportFindingsCSV(c *gin.Context) {
 
 func ListEngagements(c *gin.Context) {
 	rows, err := db.Query(`
-		SELECT e.id, e.name, e.description, e.created_at, e.updated_at,
-			   COUNT(f.id) as finding_count
+		SELECT e.id, e.name, e.description, COALESCE(e.start_date, ''), COALESCE(e.end_date, ''),
+		       e.created_at, e.updated_at, COUNT(f.id) as finding_count
 		FROM engagements e
 		LEFT JOIN findings f ON f.engagement_id = e.id
 		GROUP BY e.id
@@ -87,7 +102,7 @@ func ListEngagements(c *gin.Context) {
 	engagements := []Engagement{}
 	for rows.Next() {
 		var e Engagement
-		if err := rows.Scan(&e.ID, &e.Name, &e.Description, &e.CreatedAt, &e.UpdatedAt, &e.FindingCount); err != nil {
+		if err := rows.Scan(&e.ID, &e.Name, &e.Description, &e.StartDate, &e.EndDate, &e.CreatedAt, &e.UpdatedAt, &e.FindingCount); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -97,20 +112,30 @@ func ListEngagements(c *gin.Context) {
 	c.JSON(http.StatusOK, engagements)
 }
 
+type engagementInput struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	StartDate   string `json:"start_date"`
+	EndDate     string `json:"end_date"`
+}
+
 func CreateEngagement(c *gin.Context) {
-	var input struct {
-		Name        string `json:"name" binding:"required"`
-		Description string `json:"description"`
-	}
-	if err := c.ShouldBindJSON(&input); err != nil {
+	var input engagementInput
+	if err := c.ShouldBindJSON(&input); err != nil || strings.TrimSpace(input.Name) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Name is required"})
+		return
+	}
+
+	start, end, ok := normalizeWindow(input.StartDate, input.EndDate)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid dates: use YYYY-MM-DD and ensure the end is not before the start"})
 		return
 	}
 
 	now := time.Now()
 	result, err := db.Exec(
-		"INSERT INTO engagements (name, description, created_at, updated_at) VALUES (?, ?, ?, ?)",
-		input.Name, input.Description, now, now,
+		"INSERT INTO engagements (name, description, start_date, end_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+		strings.TrimSpace(input.Name), input.Description, start, end, now, now,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -120,8 +145,10 @@ func CreateEngagement(c *gin.Context) {
 	id, _ := result.LastInsertId()
 	c.JSON(http.StatusCreated, Engagement{
 		ID:          int(id),
-		Name:        input.Name,
+		Name:        strings.TrimSpace(input.Name),
 		Description: input.Description,
+		StartDate:   start,
+		EndDate:     end,
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	})
@@ -134,19 +161,22 @@ func UpdateEngagement(c *gin.Context) {
 		return
 	}
 
-	var input struct {
-		Name        string `json:"name" binding:"required"`
-		Description string `json:"description"`
-	}
-	if err := c.ShouldBindJSON(&input); err != nil {
+	var input engagementInput
+	if err := c.ShouldBindJSON(&input); err != nil || strings.TrimSpace(input.Name) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Name is required"})
+		return
+	}
+
+	start, end, ok := normalizeWindow(input.StartDate, input.EndDate)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid dates: use YYYY-MM-DD and ensure the end is not before the start"})
 		return
 	}
 
 	now := time.Now()
 	res, err := db.Exec(
-		"UPDATE engagements SET name = ?, description = ?, updated_at = ? WHERE id = ?",
-		input.Name, input.Description, now, id,
+		"UPDATE engagements SET name = ?, description = ?, start_date = ?, end_date = ?, updated_at = ? WHERE id = ?",
+		strings.TrimSpace(input.Name), input.Description, start, end, now, id,
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -159,7 +189,12 @@ func UpdateEngagement(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Updated"})
+	e, err := loadEngagement(id)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "Updated"})
+		return
+	}
+	c.JSON(http.StatusOK, e)
 }
 
 func DeleteEngagement(c *gin.Context) {

@@ -4,15 +4,16 @@ interface PaginationProps {
   page: number
   totalPages: number
   total: number
+  noun?: string
   onPageChange: (page: number) => void
 }
 
-export default function Pagination({ page, totalPages, total, onPageChange }: PaginationProps) {
+export default function Pagination({ page, totalPages, total, noun = "findings", onPageChange }: PaginationProps) {
   if (totalPages <= 1) return null
 
   return (
     <div className="flex items-center justify-between mt-4 text-sm">
-      <span className="text-muted-foreground">{total} total findings</span>
+      <span className="text-muted-foreground">{total} total {noun}</span>
       <div className="flex items-center gap-2">
         <button
           onClick={() => onPageChange(page - 1)}

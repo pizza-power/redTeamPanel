@@ -1,6 +1,8 @@
 node_modules/
 frontend/dist/
 backend/frontend_dist/
+tmp/
+backend/tmp/
 data/
 *.db
 *.db-wal
@@ -12,4 +14,5 @@ data/
 .vscode/
 .idea/
 .DS_Store
+pentestpanel
 redteampanel

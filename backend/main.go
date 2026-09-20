@@ -10,7 +10,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-//go:embed frontend_dist/*
+// all: keeps the embed valid when frontend_dist only has the .gitkeep used
+// for local Air/dev builds. Production copies the Vite dist here via ./build.sh.
+//
+//go:embed all:frontend_dist
 var frontendFS embed.FS
 
 func main() {
@@ -19,14 +22,18 @@ func main() {
 	InitDB(cfg.DataDir)
 	SeedSampleData()
 	InitAuth(cfg.JWTSecret)
+	EnsureBootstrapUser(cfg)
 	SetDataDir(cfg.DataDir)
+	WarmNmapFacets()
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.Default()
 	r.MaxMultipartMemory = 50 << 20 // 50 MB
 
+	// The embedded frontend is same-origin; these origins only cover the Vite
+	// dev server. A wildcard cannot be combined with credentials anyway.
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"},
+		AllowOrigins:     []string{"http://localhost:5173", "http://127.0.0.1:5173"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		AllowCredentials: true,
@@ -34,14 +41,28 @@ func main() {
 
 	r.POST("/api/login", LoginHandler(cfg))
 
-	// File downloads served without auth header requirement
-	// (files use UUID names so URLs are unguessable)
-	r.GET("/api/evidence/:id/download", DownloadEvidence)
-	r.GET("/api/note-attachments/:attachmentId/download", DownloadNoteAttachment)
+	// Downloads accept the session cookie as well as a bearer token, since
+	// browsers send neither for <img src> or link clicks.
+	downloads := r.Group("/api")
+	downloads.Use(DownloadAuthMiddleware())
+	{
+		downloads.GET("/evidence/:id/download", DownloadEvidence)
+		downloads.GET("/note-attachments/:attachmentId/download", DownloadNoteAttachment)
+		downloads.GET("/engagements/:id/nmap/scans/:scanId/raw", DownloadNmapScan)
+	}
 
 	api := r.Group("/api")
 	api.Use(AuthMiddleware())
 	{
+		api.GET("/me", GetMe)
+		api.PUT("/me/password", ChangeOwnPassword)
+
+		api.GET("/users", ListUsers)
+		api.POST("/users", CreateUser)
+		api.PUT("/users/:id", UpdateUser)
+		api.PUT("/users/:id/password", SetUserPassword)
+		api.DELETE("/users/:id", DeleteUser)
+
 		api.GET("/engagements", ListEngagements)
 		api.GET("/engagements/:id", GetEngagement)
 		api.POST("/engagements", CreateEngagement)
@@ -57,6 +78,32 @@ func main() {
 
 		api.GET("/engagements/:id/test-plan", GetTestPlan)
 		api.PUT("/engagements/:id/test-plan", UpdateTestPlan)
+
+		api.GET("/engagements/:id/members", ListEngagementMembers)
+		api.PUT("/engagements/:id/members", SetEngagementMembers)
+
+		api.POST("/engagements/:id/nmap/scans", UploadNmapScans)
+		api.GET("/engagements/:id/nmap/scans", ListNmapScans)
+		api.DELETE("/engagements/:id/nmap/scans/:scanId", DeleteNmapScan)
+		api.GET("/engagements/:id/nmap/jobs", ListNmapImportJobs)
+		api.DELETE("/engagements/:id/nmap/jobs/:jobId", DismissNmapImportJob)
+		api.GET("/engagements/:id/nmap/ports", QueryNmapPorts)
+		api.GET("/engagements/:id/nmap/ports/:portId/detail", GetNmapPortDetail)
+		api.GET("/engagements/:id/nmap/hosts", QueryNmapHosts)
+		api.GET("/engagements/:id/nmap/host-search", SearchNmapHosts)
+		api.GET("/engagements/:id/nmap/facets", NmapFacets)
+		api.GET("/engagements/:id/nmap/export", ExportNmapPorts)
+
+		api.GET("/engagements/:id/tasks", ListTimelineTasks)
+		api.POST("/engagements/:id/tasks", CreateTimelineTask)
+		api.PUT("/engagements/:id/tasks/:taskId", UpdateTimelineTask)
+		api.DELETE("/engagements/:id/tasks/:taskId", DeleteTimelineTask)
+		// Separate path rather than /tasks/reorder to avoid colliding with :taskId
+		api.PUT("/engagements/:id/task-order", ReorderTimelineTasks)
+		api.GET("/engagements/:id/schedule", ExportScheduleJSON)
+		api.POST("/engagements/:id/schedule/import", ImportScheduleJSON)
+		api.GET("/schedule-spec", ScheduleSpec)
+		api.GET("/schedule-example", ScheduleExample)
 
 		api.GET("/engagements/:id/findings", ListFindings)
 		api.GET("/engagements/:id/findings/csv", ExportFindingsCSV)
@@ -76,9 +123,13 @@ func main() {
 		})
 	}
 
-	// Serve frontend - try embedded files first, then fallback to local dev
+	// Serve the embedded SPA when a production frontend build is present.
+	// Air/dev checkouts only have frontend_dist/.gitkeep, so the API still
+	// starts and Vite on :5173 is used instead.
 	distFS, err := fs.Sub(frontendFS, "frontend_dist")
 	if err != nil {
+		log.Println("No embedded frontend found, serving API only")
+	} else if _, err := distFS.Open("index.html"); err != nil {
 		log.Println("No embedded frontend found, serving API only")
 	} else {
 		fileServer := http.FileServer(http.FS(distFS))
@@ -97,7 +148,7 @@ func main() {
 		})
 	}
 
-	log.Printf("Red Team Panel starting on :%s", cfg.Port)
+	log.Printf("Pentest Panel starting on :%s", cfg.Port)
 	log.Printf("Login with username: %s", cfg.Username)
 	if err := r.Run(":" + cfg.Port); err != nil {
 		log.Fatal(err)

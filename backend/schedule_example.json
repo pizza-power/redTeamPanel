@@ -1,0 +1,60 @@
+{
+  "format": "pentest-panel-schedule",
+  "version": 1,
+  "name": "Internal network pentest — 10 day",
+  "duration_days": 10,
+  "tasks": [
+    {
+      "title": "Kickoff & rules of engagement",
+      "description": "Confirm in-scope ranges, emergency contacts, and testing hours.",
+      "phase": "Planning & Scoping",
+      "start_offset": 0,
+      "duration_days": 1,
+      "status": "planned"
+    },
+    {
+      "title": "Internal reconnaissance",
+      "description": "DNS, AD enumeration, subnet mapping. No exploitation yet.",
+      "phase": "Reconnaissance",
+      "start_offset": 0,
+      "end_offset": 2,
+      "status": "planned"
+    },
+    {
+      "title": "Initial access attempts",
+      "phase": "Initial Access",
+      "start_offset": 2,
+      "end_offset": 4,
+      "status": "planned"
+    },
+    {
+      "title": "Lateral movement",
+      "phase": "Lateral Movement",
+      "start_offset": 4,
+      "end_offset": 6,
+      "status": "planned"
+    },
+    {
+      "title": "Privilege escalation / DA path",
+      "phase": "Privilege Escalation",
+      "start_offset": 5,
+      "end_offset": 7,
+      "status": "planned"
+    },
+    {
+      "title": "Evidence & data handling check",
+      "description": "Confirm what can leave the network; stage proof packages.",
+      "phase": "Exfiltration",
+      "start_offset": 7,
+      "duration_days": 1,
+      "status": "planned"
+    },
+    {
+      "title": "Draft report & debrief",
+      "phase": "Reporting",
+      "start_offset": 8,
+      "end_offset": 9,
+      "status": "planned"
+    }
+  ]
+}

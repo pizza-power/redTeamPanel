@@ -115,7 +115,7 @@ export default function EngagementTimeline({ engagementId, engagement }: Engagem
   if (notes.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
-        <p>No notes yet. Add notes in the Notes tab to see them on the timeline.</p>
+        <p>No entries yet. Notes added in the Notes tab appear here as a chronological log.</p>
       </div>
     )
   }
@@ -131,7 +131,7 @@ export default function EngagementTimeline({ engagementId, engagement }: Engagem
           className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg bg-card hover:bg-accent text-sm transition-colors cursor-pointer"
         >
           <FileDown className="w-4 h-4" />
-          Export Timeline
+          Export Log
         </button>
       </div>
 

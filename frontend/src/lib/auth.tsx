@@ -1,16 +1,30 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
+import type { User } from "@/types"
+import { api } from "@/lib/api"
 
 interface AuthContextType {
   isAuthenticated: boolean
-  login: (token: string) => void
+  user: User | null
+  login: (token: string, user: User) => void
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
+function storedUser(): User | null {
+  const raw = localStorage.getItem("user")
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as User
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem("token"))
+  const [user, setUser] = useState<User | null>(storedUser)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -21,20 +35,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [location.pathname, navigate])
 
-  const login = (token: string) => {
+  // Re-fetch on load so a renamed or deactivated account is reflected without
+  // waiting for the token to expire.
+  useEffect(() => {
+    if (!isAuthenticated) return
+    api
+      .getMe()
+      .then((fresh) => {
+        setUser(fresh)
+        localStorage.setItem("user", JSON.stringify(fresh))
+      })
+      .catch(() => undefined)
+  }, [isAuthenticated])
+
+  const login = (token: string, loggedIn: User) => {
     localStorage.setItem("token", token)
+    localStorage.setItem("user", JSON.stringify(loggedIn))
+    setUser(loggedIn)
     setIsAuthenticated(true)
     navigate("/")
   }
 
   const logout = () => {
     localStorage.removeItem("token")
+    localStorage.removeItem("user")
+    setUser(null)
     setIsAuthenticated(false)
     navigate("/login")
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

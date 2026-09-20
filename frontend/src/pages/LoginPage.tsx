@@ -16,7 +16,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const res = await api.login(username, password)
-      login(res.token)
+      login(res.token, res.user)
     } catch {
       setError("Invalid credentials")
     } finally {
@@ -32,10 +32,10 @@ export default function LoginPage() {
             <Shield className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-foreground tracking-tight">
-            Penteam Login
+            Pentest Panel
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            Red Team Findings Panel
+            Findings, Evidence & Scheduling
           </p>
         </div>
 

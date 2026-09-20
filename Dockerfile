@@ -14,13 +14,13 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ .
 COPY --from=frontend /app/frontend/dist ./frontend_dist/
-RUN CGO_ENABLED=1 go build -o /redteampanel .
+RUN CGO_ENABLED=1 go build -o /pentestpanel .
 
 # Stage 3: Runtime
 FROM alpine:latest
 RUN apk add --no-cache ca-certificates
-COPY --from=backend /redteampanel /usr/local/bin/redteampanel
+COPY --from=backend /pentestpanel /usr/local/bin/pentestpanel
 VOLUME /data
 ENV RT_DATA_DIR=/data
 EXPOSE 8080
-ENTRYPOINT ["redteampanel"]
+ENTRYPOINT ["pentestpanel"]
