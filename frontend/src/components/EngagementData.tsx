@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { Radar } from "lucide-react"
+import { FolderOpen, Radar } from "lucide-react"
+import EngagementFiles from "@/components/EngagementFiles"
 import NmapData from "@/components/NmapData"
 
 interface EngagementDataProps {
@@ -9,6 +10,7 @@ interface EngagementDataProps {
 // Each entry becomes a sub-tab under Data; add new tool parsers here.
 const SOURCES = [
   { id: "nmap", label: "Nmap", icon: Radar },
+  { id: "files", label: "Files", icon: FolderOpen },
 ] as const
 
 type SourceId = (typeof SOURCES)[number]["id"]
@@ -36,6 +38,7 @@ export default function EngagementData({ engagementId }: EngagementDataProps) {
       </div>
 
       {source === "nmap" && <NmapData engagementId={engagementId} />}
+      {source === "files" && <EngagementFiles engagementId={engagementId} />}
     </div>
   )
 }

@@ -113,6 +113,60 @@ export const api = {
     }>(`/engagements/${engagementId}/nmap/scans`, { method: "POST", body: formData })
   },
 
+  getEngagementFiles: (engagementId: number) =>
+    request<import("@/types").EngagementFile[]>(`/engagements/${engagementId}/files`),
+
+  uploadEngagementFiles: async (
+    engagementId: number,
+    files: FileList | File[],
+    meta: { category: string; description: string },
+  ) => {
+    const formData = new FormData()
+    for (const file of files) {
+      formData.append("files", file)
+    }
+    formData.append("category", meta.category)
+    formData.append("description", meta.description)
+    return request<{
+      uploaded: import("@/types").EngagementFile[]
+      errors?: { file: string; error: string }[]
+    }>(`/engagements/${engagementId}/files`, { method: "POST", body: formData })
+  },
+
+  updateEngagementFile: (engagementId: number, fileId: number, meta: { category: string; description: string }) =>
+    request<import("@/types").EngagementFile>(`/engagements/${engagementId}/files/${fileId}`, {
+      method: "PUT",
+      body: JSON.stringify(meta),
+    }),
+
+  deleteEngagementFile: (engagementId: number, fileId: number) =>
+    request<void>(`/engagements/${engagementId}/files/${fileId}`, { method: "DELETE" }),
+
+  engagementFileDownloadUrl: (engagementId: number, fileId: number) =>
+    `${API_BASE}/engagements/${engagementId}/files/${fileId}/download`,
+
+  // Reads at most maxBytes from a download URL via a Range request, so
+  // previewing a multi-gigabyte log only transfers the head of it.
+  fetchTextPreview: async (url: string, maxBytes: number) => {
+    const token = getToken()
+    const headers: Record<string, string> = { Range: `bytes=0-${maxBytes - 1}` }
+    if (token) headers["Authorization"] = `Bearer ${token}`
+    const res = await fetch(url, { headers })
+    // Range not satisfiable only happens for an empty file.
+    if (res.status === 416) return { text: "", truncated: false }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }))
+      throw new Error(err.error || res.statusText)
+    }
+    const buf = await res.arrayBuffer()
+    const total = Number(res.headers.get("Content-Range")?.split("/")[1] ?? buf.byteLength)
+    const bytes = buf.byteLength > maxBytes ? buf.slice(0, maxBytes) : buf
+    return {
+      text: new TextDecoder("utf-8").decode(bytes),
+      truncated: total > bytes.byteLength,
+    }
+  },
+
   getNmapImportJobs: (engagementId: number) =>
     request<import("@/types").NmapImportJob[]>(`/engagements/${engagementId}/nmap/jobs`),
 

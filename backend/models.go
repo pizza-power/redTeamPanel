@@ -66,6 +66,19 @@ type Evidence struct {
 	UploadedAt   time.Time `json:"uploaded_at"`
 }
 
+type EngagementFile struct {
+	ID           int       `json:"id"`
+	EngagementID int       `json:"engagement_id"`
+	Filename     string    `json:"filename"`
+	OriginalName string    `json:"original_name"`
+	MimeType     string    `json:"mime_type"`
+	SizeBytes    int64     `json:"size_bytes"`
+	Category     string    `json:"category"`
+	Description  string    `json:"description"`
+	UploadedBy   string    `json:"uploaded_by"`
+	UploadedAt   time.Time `json:"uploaded_at"`
+}
+
 type EngagementNote struct {
 	ID             int              `json:"id"`
 	EngagementID   int              `json:"engagement_id"`

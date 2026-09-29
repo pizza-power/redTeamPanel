@@ -8,6 +8,8 @@ A self-hosted tool for documenting penetration test engagements, findings, and e
 - Schedule JSON import/export (day offsets from kickoff so one template covers many tests)
 - Team accounts; staff an engagement and assign people on the Gantt
 - Nmap XML import on the Data tab (hosts/ports, filters, CSV/JSON/target-list export)
+- Engagement-level file store on the Data tab for other scan results and tool output (Nessus, Burp, BloodHound, loot, etc.) with categories, descriptions, and search
+- In-browser preview for safe file types (images, text, logs, JSON, XML, CSV as a table); HTML, SVG, PDF, binaries, and anything unrecognised are download-only
 - Finding tracking with severity, type, status, location, and free-text notes
 - Evidence upload (screenshots, files) with inline image preview
 - Note attachments and chronological log with HTML export
@@ -59,6 +61,10 @@ npm install
 npm run dev
 ```
 
+Open the app at **http://localhost:5173** during development. Port 8080 serves the
+embedded frontend from the last `./build.sh`, which will not show frontend changes.
+`dev.sh` also sets `RT_SEED_SAMPLE_DATA=1`, so an empty dev database gets the demo engagement.
+
 Air is a local Go binary (`go install github.com/air-verse/air@latest`).
 `./dev.sh` installs it if it is missing, then starts the watcher.
 
@@ -77,8 +83,9 @@ Export JSON from a live schedule to reuse it on the next engagement. Assignees m
 | `RT_USERNAME` | `admin` | Bootstrap account username (created on first start if missing) |
 | `RT_PASSWORD` | `changeme` | Bootstrap account password |
 | `RT_PORT` | `8080` | Server listen port |
-| `RT_JWT_SECRET` | (random default) | JWT signing key -- set in production |
-| `RT_DATA_DIR` | `./data` | Directory for SQLite database and uploads |
+| `RT_JWT_SECRET` | (generated) | JWT signing key. If unset, a random one is generated and kept in `RT_DATA_DIR/jwt_secret` |
+| `RT_DATA_DIR` | `./data` | Directory for the SQLite database, all uploads, and the generated JWT secret. Contains client data -- keep it out of git and backups you share |
+| `RT_SEED_SAMPLE_DATA` | unset | Set to `1` to load a fictional demo engagement into an empty database (`dev.sh` does this) |
 
 Copy `.env.template` to `.env` to configure locally. Environment variables override `.env` values.
 

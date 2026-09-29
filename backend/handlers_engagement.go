@@ -218,6 +218,8 @@ func DeleteEngagement(c *gin.Context) {
 		}
 	}
 
+	removeEngagementFiles(id)
+
 	_, err = db.Exec("DELETE FROM engagements WHERE id = ?", id)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

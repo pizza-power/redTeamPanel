@@ -13,7 +13,8 @@ backend/build-errors.log
 # Dependencies
 node_modules/
 
-# Data / runtime
+# Data / runtime — the sqlite DB plus every upload (evidence, note
+# attachments, nmap XML, engagement files). Client data; never commit.
 data/
 *.db
 *.db-wal
@@ -35,12 +36,14 @@ config.yml
 Thumbs.db
 Desktop.ini
 
-# IDE
+# IDE / tooling
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
+*.tsbuildinfo
+.claude/settings.local.json
 
 # Logs
 *.log

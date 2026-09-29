@@ -20,7 +20,10 @@ func main() {
 	cfg := LoadConfig()
 
 	InitDB(cfg.DataDir)
-	SeedSampleData()
+	// The fictional ACME engagement is a dev/demo aid; real deployments start empty.
+	if cfg.SeedSamples {
+		SeedSampleData()
+	}
 	InitAuth(cfg.JWTSecret)
 	EnsureBootstrapUser(cfg)
 	SetDataDir(cfg.DataDir)
@@ -49,6 +52,7 @@ func main() {
 		downloads.GET("/evidence/:id/download", DownloadEvidence)
 		downloads.GET("/note-attachments/:attachmentId/download", DownloadNoteAttachment)
 		downloads.GET("/engagements/:id/nmap/scans/:scanId/raw", DownloadNmapScan)
+		downloads.GET("/engagements/:id/files/:fileId/download", DownloadEngagementFile)
 	}
 
 	api := r.Group("/api")
@@ -93,6 +97,11 @@ func main() {
 		api.GET("/engagements/:id/nmap/host-search", SearchNmapHosts)
 		api.GET("/engagements/:id/nmap/facets", NmapFacets)
 		api.GET("/engagements/:id/nmap/export", ExportNmapPorts)
+
+		api.GET("/engagements/:id/files", ListEngagementFiles)
+		api.POST("/engagements/:id/files", UploadEngagementFiles)
+		api.PUT("/engagements/:id/files/:fileId", UpdateEngagementFile)
+		api.DELETE("/engagements/:id/files/:fileId", DeleteEngagementFile)
 
 		api.GET("/engagements/:id/tasks", ListTimelineTasks)
 		api.POST("/engagements/:id/tasks", CreateTimelineTask)

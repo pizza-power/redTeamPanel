@@ -67,6 +67,19 @@ export interface Evidence {
   uploaded_at: string
 }
 
+export interface EngagementFile {
+  id: number
+  engagement_id: number
+  filename: string
+  original_name: string
+  mime_type: string
+  size_bytes: number
+  category: string
+  description: string
+  uploaded_by: string
+  uploaded_at: string
+}
+
 export interface NoteAttachment {
   id: number
   note_id: number

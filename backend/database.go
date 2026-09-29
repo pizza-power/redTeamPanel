@@ -231,6 +231,20 @@ func runMigrations() {
 			finished_at DATETIME,
 			FOREIGN KEY (engagement_id) REFERENCES engagements(id) ON DELETE CASCADE
 		)`,
+		`CREATE TABLE IF NOT EXISTS engagement_files (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			engagement_id INTEGER NOT NULL,
+			filename TEXT NOT NULL,
+			original_name TEXT NOT NULL,
+			mime_type TEXT DEFAULT '',
+			size_bytes INTEGER DEFAULT 0,
+			category TEXT DEFAULT '',
+			description TEXT DEFAULT '',
+			uploaded_by TEXT DEFAULT '',
+			uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (engagement_id) REFERENCES engagements(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_engagement_files_eng ON engagement_files(engagement_id, uploaded_at)`,
 		`CREATE INDEX IF NOT EXISTS idx_nmap_ports_engagement ON nmap_ports(engagement_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_nmap_ports_scan ON nmap_ports(scan_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_nmap_ports_host ON nmap_ports(host_id)`,
