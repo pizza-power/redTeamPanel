@@ -247,7 +247,7 @@ export interface PaginatedResponse<T> {
 }
 
 export type FindingType = "web" | "misconfiguration" | "ad" | "credentials" | "network" | "misc"
-export type Severity = "high" | "medium" | "low"
+export type Severity = "critical" | "high" | "medium" | "low" | "informational"
 export type Status = "open" | "in_progress" | "closed"
 
 export const FINDING_TYPES: { value: FindingType; label: string }[] = [
@@ -260,9 +260,11 @@ export const FINDING_TYPES: { value: FindingType; label: string }[] = [
 ]
 
 export const SEVERITIES: { value: Severity; label: string }[] = [
+  { value: "critical", label: "Critical" },
   { value: "high", label: "High" },
   { value: "medium", label: "Medium" },
   { value: "low", label: "Low" },
+  { value: "informational", label: "Informational" },
 ]
 
 export const STATUSES: { value: Status; label: string }[] = [

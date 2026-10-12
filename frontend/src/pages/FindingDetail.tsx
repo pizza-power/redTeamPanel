@@ -8,9 +8,11 @@ import type { Finding, Evidence } from "@/types"
 import { api } from "@/lib/api"
 
 const severityColors: Record<string, string> = {
+  critical: "bg-purple-500/10 text-purple-400 border-purple-500/20",
   high: "bg-red-500/10 text-red-400 border-red-500/20",
   medium: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
   low: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  informational: "bg-zinc-500/10 text-zinc-300 border-zinc-500/20",
 }
 
 const statusColors: Record<string, string> = {

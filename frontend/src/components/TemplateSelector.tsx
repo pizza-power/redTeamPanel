@@ -69,11 +69,15 @@ export default function TemplateSelector({ engagementId, onCreated }: TemplateSe
                   </span>
                   {t.severity && (
                     <span className={`text-xs px-2 py-0.5 rounded border ${
-                      t.severity === "high"
+                      t.severity === "critical"
+                        ? "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                        : t.severity === "high"
                         ? "bg-red-500/10 text-red-400 border-red-500/20"
                         : t.severity === "medium"
                         ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
-                        : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                        : t.severity === "low"
+                        ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                        : "bg-zinc-500/10 text-zinc-300 border-zinc-500/20"
                     }`}>
                       {t.severity}
                     </span>
