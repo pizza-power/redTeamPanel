@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react"
 import { ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react"
 import { api } from "@/lib/api"
+import CopyButton from "@/components/CopyButton"
 import type { NmapPortRow } from "@/types"
 
 export type PortSortKey =
@@ -111,7 +112,7 @@ export default function NmapPortsTable({
                 <Fragment key={row.id}>
                   <tr
                     onClick={() => setExpanded(expanded === row.id ? null : row.id)}
-                    className="hover:bg-accent/50 cursor-pointer"
+                    className="group hover:bg-accent/50 cursor-pointer"
                   >
                     <td className="pl-3 text-muted-foreground">
                       {expanded === row.id
@@ -119,10 +120,14 @@ export default function NmapPortsTable({
                         : <ChevronRight className="w-3.5 h-3.5" />}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="font-mono">{row.ip}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="font-mono">{row.ip}</span>
+                        <CopyButton value={row.ip} label="Copy IP" />
+                      </span>
                       {row.hostname && (
-                        <span className="block text-xs text-muted-foreground truncate max-w-[16rem]">
-                          {row.hostname}
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground max-w-[16rem]">
+                          <span className="truncate">{row.hostname}</span>
+                          <CopyButton value={row.hostname} label="Copy hostname" />
                         </span>
                       )}
                     </td>

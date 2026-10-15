@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, Loader2 } from "lucide-react"
+import CopyButton from "@/components/CopyButton"
 import type { NmapHostRow } from "@/types"
 
 export type HostSortKey =
@@ -75,13 +76,17 @@ export default function NmapHostsTable({
                   key={host.id}
                   onClick={() => onDrillDown(host.ip)}
                   title={`Show the ports for ${host.ip}`}
-                  className="hover:bg-accent/50 cursor-pointer"
+                  className="group hover:bg-accent/50 cursor-pointer"
                 >
                   <td className="px-3 py-2">
-                    <span className="font-mono">{host.ip}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="font-mono">{host.ip}</span>
+                      <CopyButton value={host.ip} label="Copy IP" />
+                    </span>
                     {host.hostname && (
-                      <span className="block text-xs text-muted-foreground truncate max-w-[18rem]">
-                        {host.hostname}
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground max-w-[18rem]">
+                        <span className="truncate">{host.hostname}</span>
+                        <CopyButton value={host.hostname} label="Copy hostname" />
                       </span>
                     )}
                   </td>
